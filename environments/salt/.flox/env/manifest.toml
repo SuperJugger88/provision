@@ -1,0 +1,8 @@
+version = 1
+
+# Role: hosts outside the cluster managed by Salt (master and minions).
+[install]
+salt.pkg-path = "salt"
+
+[options]
+systems = ["aarch64-linux", "x86_64-linux"]

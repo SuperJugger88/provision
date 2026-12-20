@@ -1,0 +1,16 @@
+version = 1
+
+# Role: ops/bastion hosts that operate the platform. Same tools as the team's mise.toml files;
+# versions come from the nixpkgs revision locked in manifest.lock (`flox upgrade`).
+[install]
+pulumi.pkg-path = "pulumi-bin"
+talosctl.pkg-path = "talosctl"
+kubectl.pkg-path = "kubectl"
+helm.pkg-path = "kubernetes-helm"
+argocd.pkg-path = "argocd"
+kargo.pkg-path = "kargo"
+openbao.pkg-path = "openbao"
+salt.pkg-path = "salt"
+
+[options]
+systems = ["aarch64-linux", "x86_64-linux"]

@@ -1,0 +1,3 @@
+# Team toolchain for this repository; end environments get theirs from environments/ (Flox).
+[tools]
+"pipx:salt" = "3008.6"

@@ -1,8 +1,0 @@
-version = 1
-
-# Host OS configuration for machines outside the cluster.
-[install]
-salt.pkg-path = "salt"
-
-[options]
-systems = ["aarch64-darwin", "x86_64-darwin", "aarch64-linux", "x86_64-linux"]
