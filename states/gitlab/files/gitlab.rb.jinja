@@ -1,0 +1,54 @@
+# Managed by Salt (provision `gitlab`); local edits are overwritten.
+{%- set gitlab = pillar['gitlab'] %}
+external_url 'https://{{ gitlab['host'] }}'
+letsencrypt['enable'] = false
+nginx['ssl_certificate'] = '/etc/gitlab/ssl/gitlab.crt'
+nginx['ssl_certificate_key'] = '/etc/gitlab/ssl/gitlab.key'
+nginx['redirect_http_to_https'] = true
+
+# Images live in Artifact Keeper and charts in gitops; Kubernetes is reached by the runner, not by KAS.
+registry['enable'] = false
+gitlab_pages['enable'] = false
+gitlab_kas['enable'] = false
+gitlab_rails['gitlab_default_projects_features_container_registry'] = false
+gitlab_rails['packages_enabled'] = false
+# The cluster's VictoriaMetrics scrapes the platform; the bundled Prometheus would duplicate it.
+prometheus_monitoring['enable'] = false
+
+# Sign-in through Zitadel only (role `developers`/`platform-admins` grants come from Zitadel).
+gitlab_rails['omniauth_enabled'] = true
+gitlab_rails['omniauth_allow_single_sign_on'] = ['openid_connect']
+gitlab_rails['omniauth_auto_link_user'] = ['openid_connect']
+gitlab_rails['omniauth_block_auto_created_users'] = false
+gitlab_rails['omniauth_providers'] = [
+  {
+    name: 'openid_connect',
+    label: 'Zitadel',
+    args: {
+      name: 'openid_connect',
+      scope: ['openid', 'profile', 'email'],
+      response_type: 'code',
+      issuer: '{{ gitlab['oidc_issuer'] }}',
+      discovery: true,
+      client_auth_method: 'basic',
+      uid_field: 'sub',
+      pkce: true,
+      client_options: {
+        identifier: '{{ gitlab['oidc_client_id'] }}',
+        secret: '{{ gitlab['oidc_client_secret'] }}',
+        redirect_uri: 'https://{{ gitlab['host'] }}/users/auth/openid_connect/callback'
+      }
+    }
+  }
+]
+
+gitlab_rails['backup_upload_connection'] = {
+  'provider' => 'AWS',
+  'region' => 'us-east-1',
+  'endpoint' => '{{ gitlab['s3_endpoint'] }}',
+  'path_style' => true,
+  'aws_access_key_id' => '{{ gitlab['s3_access_key'] }}',
+  'aws_secret_access_key' => '{{ gitlab['s3_secret_key'] }}'
+}
+gitlab_rails['backup_upload_remote_directory'] = 'gitlab-backups'
+gitlab_rails['backup_keep_time'] = 604800

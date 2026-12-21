@@ -10,3 +10,6 @@ base:
   'roles:state':
     - match: grain
     - state
+  'roles:gitlab':
+    - match: grain
+    - gitlab

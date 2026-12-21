@@ -22,3 +22,7 @@ zone:
   - domain: {{ pillar['dns']['zone'] }}
     file: {{ pillar['dns']['zone'] }}.zone
     acl: externaldns
+{%- for name in pillar['dns'].get('hosts', {}) %}
+  - domain: {{ name }}.{{ pillar['dns']['zone'] }}
+    file: {{ name }}.{{ pillar['dns']['zone'] }}.zone
+{%- endfor %}
