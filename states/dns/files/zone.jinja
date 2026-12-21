@@ -1,0 +1,5 @@
+$ORIGIN {{ pillar['dns']['zone'] }}.
+$TTL 300
+@    IN SOA dns hostmaster 1 3600 600 604800 300
+@    IN NS  dns
+dns  IN A   {{ salt['network.ip_addrs']()[0] }}

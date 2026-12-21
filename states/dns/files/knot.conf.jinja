@@ -1,0 +1,24 @@
+server:
+    listen: [ 0.0.0.0@53, ::@53 ]
+
+key:
+  - id: externaldns
+    algorithm: hmac-sha256
+    secret: {{ pillar['dns']['tsig_secret'] }}
+
+acl:
+  - id: externaldns
+    key: externaldns
+    action: [ update, transfer ]
+
+template:
+  - id: default
+    storage: /var/lib/knot
+    zonefile-sync: -1
+    zonefile-load: difference-no-serial
+    journal-content: all
+
+zone:
+  - domain: {{ pillar['dns']['zone'] }}
+    file: {{ pillar['dns']['zone'] }}.zone
+    acl: externaldns
