@@ -2,3 +2,5 @@
 base:
   '*':
     - dns
+    - gitlab
+    - pki

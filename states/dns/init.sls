@@ -30,3 +30,20 @@ knot:
       - pkg: knot
     - require_in:
       - service: knot
+{%- for name, role in pillar['dns'].get('hosts', {}).items() %}
+
+/var/lib/knot/{{ name }}.{{ pillar['dns']['zone'] }}.zone:
+  file.managed:
+    - source: salt://dns/files/host.zone.jinja
+    - template: jinja
+    - context:
+        name: {{ name }}
+        addresses: {{ salt['mine.get']('roles:' ~ role, 'network.ip_addrs', tgt_type='grain').values() | sum(start=[]) | tojson }}
+    - user: knot
+    - group: knot
+    - mode: "0640"
+    - require:
+      - pkg: knot
+    - watch_in:
+      - service: knot
+{%- endfor %}

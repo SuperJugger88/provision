@@ -1,0 +1,7 @@
+$ORIGIN {{ name }}.{{ pillar['dns']['zone'] }}.
+$TTL 300
+@    IN SOA dns.{{ pillar['dns']['zone'] }}. hostmaster.{{ pillar['dns']['zone'] }}. 1 3600 600 604800 300
+@    IN NS  dns.{{ pillar['dns']['zone'] }}.
+{%- for address in addresses %}
+@    IN {{ 'AAAA' if ':' in address else 'A' }} {{ address }}
+{%- endfor %}

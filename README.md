@@ -8,9 +8,12 @@ Declarative host configuration outside the Talos Kubernetes cluster: **Salt** st
 - `environments/seal/` — seal hosts (`openbao`), shipped by the `seal` state to `/opt/flox/seal`.
 - `environments/state/` — state hosts (`rustfs`), shipped by the `state` state to `/opt/flox/state`.
 - `states/` — Salt state tree: `common/` (baseline sysctls, every host), `dns/` (Knot DNS, hosts with grain
-  `roles: dns`), `seal/` (seal OpenBao, grain `roles: seal`) and `state/` (Pulumi state store, grain `roles: state`).
-- `pillar/` — pillar tree; `dns.sls` reads the RFC2136 TSIG key from OpenBao (`secret/dns/rfc2136`, written by `iac`).
-- `config/master.d/vault.conf` — Salt master → OpenBao via the `salt-master` AppRole (bound to `saltMasterCidrs` in `iac`).
+  `roles: dns`), `seal/` (seal OpenBao, grain `roles: seal`), `state/` (Pulumi state store, grain `roles: state`)
+  and `gitlab/` (GitLab CE, grain `roles: gitlab`).
+- `pillar/` — pillar tree; secrets come from OpenBao KV written by `iac` (`dns.sls`: TSIG key, `gitlab.sls`: Zitadel
+  client and RustFS keys), `pki.sls` carries the internal root CA, `mine.sls` publishes every minion's addresses.
+- `config/master.d/vault.conf` — Salt master → OpenBao via the `salt-master` AppRole (bound to `saltMasterCidrs` in
+  `iac`); minions get short-lived tokens that may only sign certificates for `saltHostNames` (`vault_pki`).
 - `config/master.d/roots.conf` — state/pillar roots for a checkout at `/srv/provision`.
 - `tests/pillar/` — placeholder pillar for `dagger check`, which renders every state (`state.show_sls`) in a
   Linux container; real pillar reads OpenBao, so it never runs in CI.
@@ -42,11 +45,32 @@ AWS_ACCESS_KEY_ID=pulumi AWS_SECRET_ACCESS_KEY=<from credentials> AWS_CA_BUNDLE=
 
 Back the host's `/var/lib/rustfs/data` up off-host: it is the only copy of the state.
 
+## GitLab
+
+GitLab CE (Omnibus, pinned and held) is the internal CI: off-cluster, so the cluster's pipelines and its rebuild
+never run on the cluster they change. Packages come through Artifact Keeper (Debian remote `gitlab-ce-remote`,
+signing key through the generic remote, pinned by hash); TLS is a certificate from the internal PKI, renewed by
+highstate; sign-in is Zitadel OIDC only; daily backups go to RustFS bucket `gitlab-backups`. Registry, Pages,
+KAS and the bundled Prometheus are off.
+
+`iac` (`enableGitLab`, with an admin token) then creates the group, the cluster runner (gitops `gitlab-runner`,
+Kubernetes executor, jobs connect to the in-cluster Dagger engine), the group CI/CD variables and the OpenBao
+JWT role through which protected pipelines sign images.
+
+Order: platform stack (Zitadel client `sso/gitlab`, RustFS user `storage/gitlab`, PKI role `salt-hosts`), then
+`state.apply` on the host, then the first admin login (`/etc/gitlab/initial_root_password`, valid 24 h) to create
+the token for `iac`. Keep `/etc/gitlab/gitlab-secrets.json` off-host: backups exclude it, and a restore without
+it loses encrypted CI variables and 2FA.
+
+Requires `saltext-vault` on master and minions (`vault.read_secret`, `vault_pki`).
+
 ## DNS
 
 Knot serves `homelab.internal` and accepts TSIG-signed RFC2136 updates from ExternalDNS in the cluster, so
 every Gateway `HTTPRoute`/`GRPCRoute` hostname resolves without manual records. It runs outside the cluster
-on purpose: names keep resolving while the cluster is down. Knot is authoritative only, so the LAN resolver
+on purpose: names keep resolving while the cluster is down. Off-cluster services (`dns:hosts` in pillar, e.g.
+`gitlab`) are zones of their own, owned by Salt and filled from the Salt mine with the addresses of the minions
+holding that role; ExternalDNS never touches them. Knot is authoritative only, so the LAN resolver
 (router) must forward `homelab.internal` to this host, plus `dns.homelab.internal` must resolve for ExternalDNS.
 
 Salt master prerequisites: `config/master.d/vault.conf` installed under `/etc/salt/master.d/`, and the
