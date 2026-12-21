@@ -1,0 +1,6 @@
+[[include]]
+source = "github.com/superjugger88/ci-flow/_base@v2.3.0"
+
+[modules.ci-flow.settings]
+saltStates = "states"
+saltTestPillar = "tests/pillar"

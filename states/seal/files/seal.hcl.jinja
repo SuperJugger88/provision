@@ -1,7 +1,7 @@
 ui = false
 disable_mlock = true
-api_addr = "https://{{ ip }}:8200"
-cluster_addr = "https://{{ ip }}:8201"
+api_addr = "https://{{ fqdn }}:8200"
+cluster_addr = "https://127.0.0.1:8201"
 
 storage "raft" {
   path    = "/var/lib/openbao/data"
@@ -12,4 +12,15 @@ listener "tcp" {
   address       = "[::]:8200"
   tls_cert_file = "/etc/openbao/tls/tls.crt"
   tls_key_file  = "/etc/openbao/tls/tls.key"
+
+  # Scraped by the cluster (gitops `monitoring/`) without a token: metrics hold no secrets.
+  telemetry {
+    unauthenticated_metrics_access = true
+  }
+}
+
+telemetry {
+  disable_hostname          = true
+  # Short, so a stale `vault_core_unsealed` series cannot mask a sealed host.
+  prometheus_retention_time = "30s"
 }

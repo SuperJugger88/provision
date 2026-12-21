@@ -11,15 +11,20 @@ Declarative host configuration outside the Talos Kubernetes cluster: **Salt** st
 - `pillar/` — pillar tree; `dns.sls` reads the RFC2136 TSIG key from OpenBao (`secret/dns/rfc2136`, written by `iac`).
 - `config/master.d/vault.conf` — Salt master → OpenBao via the `salt-master` AppRole (bound to `saltMasterCidrs` in `iac`).
 - `config/master.d/roots.conf` — state/pillar roots for a checkout at `/srv/provision`.
+- `tests/pillar/` — placeholder pillar for `dagger check`, which renders every state (`state.show_sls`) in a
+  Linux container; real pillar reads OpenBao, so it never runs in CI.
 
 ## Seal
 
 The cluster OpenBao auto-unseals through the transit key `homelab-unseal` on a separate OpenBao here, so the
 unseal key never enters the cluster (a leaked etcd holds only a revocable encrypt/decrypt token). It serves
 HTTPS on `:8200` with a self-signed certificate (`/etc/openbao/tls/tls.crt`; the internal CA lives in the
-OpenBao it unseals). Bring it up before the cluster, then once: `bao operator init` (keep the Shamir keys
-offline); `iac` creates the transit mount, key, policy and token. After every reboot of this host, `bao operator unseal`
-by hand; the cluster OpenBao keeps serving meanwhile and only needs it when its own pods restart.
+OpenBao it unseals) for `openbao-seal.openbao.svc`, the in-cluster Service `iac` points at this host's IP. Metrics
+(`/v1/sys/metrics`) need no token; the cluster scrapes them and alerts when this host is down or sealed.
+
+Bring it up before the cluster, then once: `bao operator init` (keep the Shamir keys offline); `iac` creates the
+transit mount, key, policy and token. After every reboot of this host, `bao operator unseal` by hand; the cluster
+OpenBao keeps serving meanwhile and only needs it when its own pods restart.
 
 ## DNS
 
@@ -30,3 +35,10 @@ on purpose: names keep resolving while the cluster is down. Knot is authoritativ
 
 Salt master prerequisites: `config/master.d/vault.conf` installed under `/etc/salt/master.d/`, and the
 `rootCaCert` output of the `iac` stack saved as `/etc/salt/homelab-internal-ca.pem`.
+
+## Verify
+
+```sh
+mise install
+dagger check   # renders every Salt state against tests/pillar, Trivy, zizmor
+```

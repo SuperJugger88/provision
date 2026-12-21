@@ -1,8 +1,8 @@
 # Seal OpenBao: holds only the transit key (`homelab-unseal`, created by iac) that auto-unseals the
 # cluster OpenBao, so the unseal key never enters the cluster. Shamir-sealed itself: after a reboot,
 # `bao operator unseal` here by hand; the cluster OpenBao keeps running meanwhile.
-# Reached by IP (iac `sealAddress`): the cluster OpenBao starts before Knot DNS, which needs its TSIG key.
-{%- set ip = salt['network.ip_addrs']()[0] %}
+# The cluster reaches it as `openbao-seal.openbao.svc` (iac maps that Service to `sealAddress`), not through
+# Knot DNS: the cluster OpenBao starts before Knot, which needs its TSIG key.
 openbao:
   group.present:
     - system: true
@@ -43,7 +43,7 @@ openbao:
   x509.certificate_managed:
     - signing_private_key: /etc/openbao/tls/tls.key
     - CN: {{ grains['fqdn'] }}
-    - subjectAltName: IP:{{ ip }}, DNS:{{ grains['fqdn'] }}
+    - subjectAltName: DNS:openbao-seal.openbao.svc, DNS:{{ grains['fqdn'] }}
     - basicConstraints: critical, CA:true
     - keyUsage: critical, digitalSignature, keyCertSign
     - extendedKeyUsage: serverAuth
@@ -60,7 +60,7 @@ openbao:
     - source: salt://seal/files/seal.hcl.jinja
     - template: jinja
     - context:
-        ip: {{ ip }}
+        fqdn: {{ grains['fqdn'] }}
     - user: root
     - group: openbao
     - mode: "0640"
