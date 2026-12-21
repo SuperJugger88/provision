@@ -1,0 +1,8 @@
+version = 1
+
+# Role: seal hosts. OpenBao serving only the transit key that auto-unseals the cluster OpenBao.
+[install]
+openbao.pkg-path = "openbao"
+
+[options]
+systems = ["aarch64-linux", "x86_64-linux"]

@@ -1,0 +1,17 @@
+[Unit]
+Description=OpenBao seal (transit auto-unseal for the cluster OpenBao)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=openbao
+Group=openbao
+ExecStart=/usr/bin/flox activate -d /opt/flox/seal -- bao server -config=/etc/openbao/seal.hcl
+ExecReload=/bin/kill --signal HUP $MAINPID
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

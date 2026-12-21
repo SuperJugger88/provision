@@ -5,9 +5,21 @@ Declarative host configuration outside the Talos Kubernetes cluster: **Salt** st
 
 - `environments/ops/` — bastion / admin hosts (`pulumi`, `talosctl`, `kubectl`, `helm`, `argocd`, `kargo`, `openbao`, `salt`).
 - `environments/salt/` — hosts managed by Salt outside the cluster.
-- `states/` — Salt state tree: `common/` (baseline sysctls, every host) and `dns/` (Knot DNS, hosts with grain `roles: dns`).
+- `environments/seal/` — seal hosts (`openbao`), shipped by the `seal` state to `/opt/flox/seal`.
+- `states/` — Salt state tree: `common/` (baseline sysctls, every host), `dns/` (Knot DNS, hosts with grain
+  `roles: dns`) and `seal/` (seal OpenBao, grain `roles: seal`).
 - `pillar/` — pillar tree; `dns.sls` reads the RFC2136 TSIG key from OpenBao (`secret/dns/rfc2136`, written by `iac`).
 - `config/master.d/vault.conf` — Salt master → OpenBao via the `salt-master` AppRole (bound to `saltMasterCidrs` in `iac`).
+- `config/master.d/roots.conf` — state/pillar roots for a checkout at `/srv/provision`.
+
+## Seal
+
+The cluster OpenBao auto-unseals through the transit key `homelab-unseal` on a separate OpenBao here, so the
+unseal key never enters the cluster (a leaked etcd holds only a revocable encrypt/decrypt token). It serves
+HTTPS on `:8200` with a self-signed certificate (`/etc/openbao/tls/tls.crt`; the internal CA lives in the
+OpenBao it unseals). Bring it up before the cluster, then once: `bao operator init` (keep the Shamir keys
+offline); `iac` creates the transit mount, key, policy and token. After every reboot of this host, `bao operator unseal`
+by hand; the cluster OpenBao keeps serving meanwhile and only needs it when its own pods restart.
 
 ## DNS
 
