@@ -7,3 +7,6 @@ base:
   'roles:seal':
     - match: grain
     - seal
+  'roles:state':
+    - match: grain
+    - state

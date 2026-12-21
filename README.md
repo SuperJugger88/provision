@@ -6,8 +6,9 @@ Declarative host configuration outside the Talos Kubernetes cluster: **Salt** st
 - `environments/ops/` — bastion / admin hosts (`pulumi`, `talosctl`, `kubectl`, `helm`, `argocd`, `kargo`, `openbao`, `salt`).
 - `environments/salt/` — hosts managed by Salt outside the cluster.
 - `environments/seal/` — seal hosts (`openbao`), shipped by the `seal` state to `/opt/flox/seal`.
+- `environments/state/` — state hosts (`rustfs`), shipped by the `state` state to `/opt/flox/state`.
 - `states/` — Salt state tree: `common/` (baseline sysctls, every host), `dns/` (Knot DNS, hosts with grain
-  `roles: dns`) and `seal/` (seal OpenBao, grain `roles: seal`).
+  `roles: dns`), `seal/` (seal OpenBao, grain `roles: seal`) and `state/` (Pulumi state store, grain `roles: state`).
 - `pillar/` — pillar tree; `dns.sls` reads the RFC2136 TSIG key from OpenBao (`secret/dns/rfc2136`, written by `iac`).
 - `config/master.d/vault.conf` — Salt master → OpenBao via the `salt-master` AppRole (bound to `saltMasterCidrs` in `iac`).
 - `config/master.d/roots.conf` — state/pillar roots for a checkout at `/srv/provision`.
@@ -25,6 +26,21 @@ OpenBao it unseals) for `openbao-seal.openbao.svc`, the in-cluster Service `iac`
 Bring it up before the cluster, then once: `bao operator init` (keep the Shamir keys offline); `iac` creates the
 transit mount, key, policy and token. After every reboot of this host, `bao operator unseal` by hand; the cluster
 OpenBao keeps serving meanwhile and only needs it when its own pods restart.
+
+## State
+
+A single-node RustFS on `:9000` holds the Pulumi state of `iac` (bucket `pulumi-state`), outside the cluster that
+state rebuilds; secrets inside it are encrypted by the transit key `homelab-pulumi` on the seal OpenBao, never by
+this host. Salt generates the access keys once (`/etc/rustfs/credentials`, never replaced) and a self-signed
+certificate (`/etc/rustfs/tls/rustfs_cert.pem`). Create the bucket once from an `ops` host, then log in as in the
+`iac` README:
+
+```sh
+AWS_ACCESS_KEY_ID=pulumi AWS_SECRET_ACCESS_KEY=<from credentials> AWS_CA_BUNDLE=rustfs_cert.pem \
+  aws s3 mb s3://pulumi-state --endpoint-url https://<state-host>:9000
+```
+
+Back the host's `/var/lib/rustfs/data` up off-host: it is the only copy of the state.
 
 ## DNS
 
