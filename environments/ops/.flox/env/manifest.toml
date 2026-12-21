@@ -11,6 +11,8 @@ argocd.pkg-path = "argocd"
 kargo.pkg-path = "kargo"
 openbao.pkg-path = "openbao"
 salt.pkg-path = "salt"
+# Creates the Pulumi state bucket once (`aws s3 mb`, provision README "State").
+awscli2.pkg-path = "awscli2"
 
 [options]
 systems = ["aarch64-linux", "x86_64-linux"]

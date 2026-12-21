@@ -1,0 +1,8 @@
+version = 1
+
+# Role: state hosts. Single-node RustFS holding only the Pulumi state of `iac`, outside the cluster it builds.
+[install]
+rustfs.pkg-path = "rustfs"
+
+[options]
+systems = ["aarch64-linux", "x86_64-linux"]

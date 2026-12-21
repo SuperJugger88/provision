@@ -1,0 +1,21 @@
+[Unit]
+Description=RustFS state store (Pulumi backend of iac)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=rustfs
+Group=rustfs
+EnvironmentFile=/etc/rustfs/credentials
+Environment=RUSTFS_VOLUMES=/var/lib/rustfs/data
+Environment=RUSTFS_ADDRESS=:9000
+Environment=RUSTFS_CONSOLE_ENABLE=false
+Environment=RUSTFS_TLS_PATH=/etc/rustfs/tls
+ExecStart=/usr/bin/flox activate -d /opt/flox/state -- rustfs
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
