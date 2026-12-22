@@ -1,0 +1,14 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: provision
+  description: Salt states for hosts outside the cluster and the team environments (Flox)
+  annotations:
+    github.com/project-slug: superjugger88/provision
+spec:
+  type: infrastructure
+  lifecycle: production
+  owner: group:platform-admins
+  system: homelab
+  dependsOn:
+    - component:iac
