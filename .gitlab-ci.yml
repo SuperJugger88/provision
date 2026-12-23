@@ -1,6 +1,6 @@
 # Pipeline of this repository's GitLab mirror (gitops `git-mirror`): ci-flow checks on the in-cluster engine,
 # reported back to GitHub as commit status `gitlab/provision`.
 include:
-  - component: $CI_SERVER_FQDN/homelab/ci-flow/dagger@v2.9.0
+  - component: $CI_SERVER_FQDN/homelab/ci-flow/dagger@v2.9.1
     inputs:
       github-repository: superjugger88/provision

@@ -80,5 +80,6 @@ Salt master prerequisites: `config/master.d/vault.conf` installed under `/etc/sa
 
 ```sh
 mise install
-dagger check   # renders every Salt state against tests/pillar, Trivy, zizmor
+mise run check          # seconds, local Salt: renders every state against tests/pillar (macOS: needs Homebrew-style openssl)
+dagger check --env ci   # CI gate: the same render in a Debian image, Trivy, zizmor
 ```

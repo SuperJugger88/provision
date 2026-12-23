@@ -2,3 +2,37 @@
 [tools]
 "pipx:salt" = "3008.6"
 dagger = "1.0.0"
+
+# The CI gate is `dagger check --env ci` (adds Trivy and shellcheck); this renders the states like it does.
+[tasks.check]
+description = "Render every Salt state against the fixture pillar"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+# On macOS Salt loads libcrypto only from $HOMEBREW_PREFIX/opt/openssl*: default it to the prefix of the openssl on PATH.
+if [ "$(uname)" = Darwin ] && [ -z "${HOMEBREW_PREFIX:-}" ]; then
+  HOMEBREW_PREFIX=$(dirname "$(dirname "$(command -v openssl)")")
+  export HOMEBREW_PREFIX
+fi
+conf=$(mktemp -d)
+trap 'rm -rf "$conf"' EXIT
+cat > "$conf/minion" <<EOF
+file_client: local
+root_dir: $conf
+file_roots:
+  base:
+    - $PWD/states
+    - $PWD
+pillar_roots:
+  base:
+    - $PWD/tests/pillar
+# Grains the states read, as on the Debian hosts (CI renders in a bookworm image).
+grains:
+  oscodename: bookworm
+EOF
+cd states
+for sls in $(find . -name '*.sls' ! -name top.sls | sed 's#^[.]/##; s#/init[.]sls$##; s#[.]sls$##; s#/#.#g' | sort); do
+  echo "render $sls"
+  out=$(salt-call --config-dir "$conf" --local --retcode-passthrough --log-level=error --out=yaml state.show_sls "$sls" 2>&1) || { echo "$out" >&2; exit 1; }
+done
+'''
